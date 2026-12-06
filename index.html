@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Lab 6 Service Operations</title>
+<style>body{font:18px Arial;max-width:1000px;margin:35px auto;padding:0 20px}button{font:inherit;padding:10px;margin:5px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid #bbb;padding:7px;text-align:left}pre{white-space:pre-wrap}#result{min-height:50px}</style>
+<h1>Lab 6 Service Operations</h1><p>A Talabat-inspired cancellation probe. Each request represents a new sample request. This demo has no real orders, users, database, or full cancellation policy.</p>
+<h2>Traffic and fault controls</h2>
+<button onclick="mode('healthy')">Healthy</button><button onclick="mode('errors')">Inject errors</button><button onclick="mode('slow')">Inject delay</button>
+<button onclick="batch()">Send 20 requests</button><button onclick="reset()">Reset measurements</button>
+<p>Reset measurements before each test window. Metrics count only cancellation requests. They reset when the process restarts. Fault controls change runtime behavior, not the image.</p>
+<pre id="result" aria-live="polite"></pre><h2>Observed measurements</h2><pre id="metrics"></pre>
+<h2>Recent request events</h2><p>Match a request ID here to the same ID in container logs. This is one-service event correlation, not distributed tracing.</p>
+<table><thead><tr><th>Request ID</th><th>HTTP status</th><th>Duration ms</th><th>Mode</th><th>Cause</th></tr></thead><tbody id="events"></tbody></table>
+<script>
+const result=document.getElementById('result');
+async function post(path){const r=await fetch(path,{method:'POST'});return r.json()}
+async function refresh(){const m=await(await fetch('/metrics')).json();document.getElementById('metrics').textContent=JSON.stringify({...m,events:undefined},null,2);document.getElementById('events').replaceChildren();for(const e of m.events){const row=document.createElement('tr');for(const k of ['request_id','status','duration_ms','mode','cause']){const td=document.createElement('td');td.textContent=e[k];row.append(td)}document.getElementById('events').append(row)}}
+async function mode(m){await post('/mode/'+m);result.textContent='Selected '+m;await refresh()}
+async function reset(){await post('/reset-metrics');result.textContent='New measurement window';await refresh()}
+async function batch(){document.querySelectorAll('button').forEach(b=>b.disabled=true);try{for(let i=0;i<20;i++){const e=await post('/cancel');result.textContent='Request '+(i+1)+'/20: '+e.request_id+' status '+e.status}await refresh()}catch(e){result.textContent='Connection failed: '+e.message}finally{document.querySelectorAll('button').forEach(b=>b.disabled=false)}}
+refresh().catch(e=>result.textContent=e.message);
+</script></html>

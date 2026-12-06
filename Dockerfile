@@ -1,0 +1,9 @@
+FROM python:3.12-alpine
+ARG BUILD_ID=local-demo
+ARG BROKEN=false
+ENV BUILD_ID=$BUILD_ID BROKEN=$BROKEN PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /app
+COPY server.py index.html test_probe.py ./
+USER 65534:65534
+EXPOSE 8080
+CMD ["python", "server.py"]
